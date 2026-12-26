@@ -1,5 +1,6 @@
 // Koko, the hoodie dost, moves to the part of the page in view (one canvas, one model):
 // home: walks aside and says hello, then (not on phones) sits down with a laptop and types the code box; can be picked up and dropped (rides back on a skateboard, or floats down on balloons); points at the two buttons | project cards: excited on a tap | skills: thinks or puts on sunglasses | contact: points at the mail button, love on a tap | footer: sleeps in a bed, a tap wakes Koko for a bye.
+// From December to February winter.js adds snow, a muffler and a sled; the rest of the year nothing of it is loaded.
 // Raw WebGL2, no library. Loaded last; until it is ready, or if 3D can't run, a still picture stands in.
 // It draws only while on screen in a visible tab. Reduced motion: no movement, only the face and the arms change.
 {
@@ -8,6 +9,9 @@ const {sin, cos, abs, exp, min, max, hypot, acos, PI} = Math;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wide = matchMedia('(min-width: 768px)');
 const img = box.querySelector('img'), cv = box.querySelector('canvas'), stack = document.querySelector('.project-card-stack'), cards = [...stack.querySelectorAll('.project-card')];
 const slots = [document.querySelector('.dost-slot-phone'), document.querySelector('.dost-slot-wide')];
+
+// ---------- the season, by the visitor's own date. ?day=2027-03-01 on the address shows the page as it is on another day, for checking
+let W = null, kit = null; const asked = new Date(new URLSearchParams(location.search).get('day') + 'T12:00'), winter = [11, 0, 1].includes((isNaN(asked) ? new Date() : asked).getMonth());
 
 // ---------- face, in the model's own units
 const EX = .289, EY = 1.445, FX0 = -.62, FY0 = 1, FW = 1.24, FH = .86, PX = 320;
@@ -85,9 +89,9 @@ const WIDE = 2.2, UPPER = .82, LOWER = .34, TALL = 1 + UPPER + LOWER;      // pi
 let G = null, U = {}, parts = [], tex = {}, mesh = null;
 function setup() {
   G = cv.getContext('webgl2', {alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power'}); if (!G) return false;
-  const p = G.createProgram(); for (const [t, s] of [[G.VERTEX_SHADER, VERT], [G.FRAGMENT_SHADER, FRAG]]) { const h = G.createShader(t); G.shaderSource(h, s); G.compileShader(h); G.attachShader(p, h); }
+  const p = G.createProgram(); for (const [t, s] of [[G.VERTEX_SHADER, VERT], [G.FRAGMENT_SHADER, FRAG]]) { const h = G.createShader(t); G.shaderSource(h, kit ? kit.shade(s) : s); G.compileShader(h); G.attachShader(p, h); }
   const names = ['position', 'normal', 'bent', 'am']; names.forEach((n, i) => G.bindAttribLocation(p, i, n)); G.linkProgram(p); if (!G.getProgramParameter(p, G.LINK_STATUS)) throw new Error('hoodie shader ' + G.getProgramInfoLog(p)); G.useProgram(p);
-  for (const n of ['ext', 'wob', 'squash', 'armA', 'armD', 'cam', 'lens', 'bone', 'model', 'sway', 'fluff', 'face', 'lid', 'legs', 'bob', 'stepR', 'stepL', 'heel', 'whole', 'drop', 'rise', 'sit', 'glow']) U[n] = G.getUniformLocation(p, n);
+  for (const n of ['ext', 'wob', 'squash', 'armA', 'armD', 'cam', 'lens', 'bone', 'model', 'sway', 'fluff', 'face', 'lid', 'legs', 'bob', 'stepR', 'stepL', 'heel', 'whole', 'drop', 'rise', 'sit', 'glow', 'snow']) U[n] = G.getUniformLocation(p, n);
   parts = Object.entries({head: 1, face: 1, body: 0, armR: 2, armL: -2}).map(([k, kind]) => { const m = mesh[k === 'armL' ? 'armR' : k], bin = Uint8Array.from(atob(m.b), c => c.charCodeAt(0)), v = m.v, idx = new Uint16Array(bin.buffer.slice(v * 14));
     if (k === 'armL') { const q = new Int16Array(bin.buffer, 0, v * 3), s = new Int8Array(bin.buffer, v * 6, v * 6); for (let i = 0; i < q.length; i += 3) q[i] *= -1; for (let i = 0; i < s.length; i += 3) s[i] *= -1; for (let i = 0; i < idx.length; i += 3) { const a = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = a; } }   // the other arm is this one mirrored
     const vao = G.createVertexArray(); G.bindVertexArray(vao); G.bindBuffer(G.ARRAY_BUFFER, G.createBuffer()); G.bufferData(G.ARRAY_BUFFER, bin.subarray(0, v * 14), G.STATIC_DRAW);
@@ -97,7 +101,7 @@ function setup() {
     G.generateMipmap(G.TEXTURE_2D); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, G.LINEAR_MIPMAP_LINEAR); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_S, w); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_WRAP_T, w); return t; };
   G.pixelStorei(G.UNPACK_FLIP_Y_WEBGL, false); tex.fluff = put(null, G.REPEAT);
   G.pixelStorei(G.UNPACK_FLIP_Y_WEBGL, true); G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); for (const n of ['happy', 'excited', 'think', 'cool', 'love', 'sleep']) tex[n] = put(paintFace(n), G.CLAMP_TO_EDGE);
-  G.uniform1i(U.fluff, 1); G.uniform1i(U.face, 0); G.activeTexture(G.TEXTURE1); G.bindTexture(G.TEXTURE_2D, tex.fluff); G.activeTexture(G.TEXTURE0); makeBed(); makeToys();
+  G.uniform1i(U.fluff, 1); G.uniform1i(U.face, 0); G.activeTexture(G.TEXTURE1); G.bindTexture(G.TEXTURE_2D, tex.fluff); G.activeTexture(G.TEXTURE0); makeBed(); makeToys(); kit?.make();
   G.enable(G.DEPTH_TEST); G.enable(G.CULL_FACE); G.clearColor(0, 0, 0, 0); return true;
 }
 
@@ -135,8 +139,8 @@ function makeBed() {
 
 // ---------- the laptop, the skateboard and the balloons
 const HAND = [.93, 1.24, .33], BALLOONS = [[-.60, 3.46, -.10, 13], [.12, 3.88, -.35, 15], [.74, 3.40, .02, 14], [.06, 3.24, .34, 16]]; let toys = {};
+const join = (all) => { const V = [], I = []; for (const [v, i] of all) { const o = V.length / 11; V.push(...v); I.push(...i.map(k => k + o)); } return solid(V, I, G.STATIC_DRAW); };
 function makeToys() {
-  const join = (all) => { const V = [], I = []; for (const [v, i] of all) { const o = V.length / 11; V.push(...v); I.push(...i.map(k => k + o)); } return solid(V, I, G.STATIC_DRAW); };
   const flat = (P, m, n) => { const V = [], I = []; for (const p of P) V.push(p[0] / 2.5, p[1] / 2.5, p[2] / 2.5, ...n, ...n, 1, m / 255); for (let i = 1; i < P.length - 1; i++) I.push(0, i, i + 1); return [V, I]; };
   const T = .30, C = cos(T), S = sin(T), lid = (x, y, d) => [x, .03 + y * C - d * S, .27 + y * S + d * C], star = Array.from({length: 11}, (_, i) => { const a = i * PI / 5, r = i % 2 ? .052 : .115; return lid(sin(a) * r, .27 + cos(a) * r, .034); });      // the lid leans away from Koko
   const tip = ([V, I]) => { for (let i = 0; i < V.length; i += 11) for (const k of [0, 3, 6]) { const y = V[i + k + 1], z = V[i + k + 2]; V[i + k + 1] = y * C - z * S; V[i + k + 2] = y * S + z * C; if (!k) { V[i + 1] += .03 / 2.5; V[i + 2] += .27 / 2.5; } } return [V, I]; };
@@ -172,7 +176,7 @@ function stride(dt) {
 // act: something started by a tap, for a few seconds. Without one, the place decides: see base()
 let act = null, face = 'happy', lid = 1, wave = 0, hop = 0, hopV = 0, sq = 0, sqV = 0, sx = 0, clock = 0, blink = 3, drop = 0; const arm = [{s: 1, w: 0, k: 'wave'}, {s: -1, w: 0, k: 'up'}], look = {turn: 0, side: 0, nod: 0, tilt: 0};
 let air = null, aim = null, sit = 0, roll = 0, fly = 0, ride = 0, spin = 0, bend = 0;      // air: picked up or on the way home. aim: the button Koko points at. sit, fly (balloons), ride (board): from 0 to 1
-const base = () => ({mail: 'point', foot: 'sleep', open: spot?.face})[spot?.kind] || 'happy', now = () => air ? air.k : aim ? 'aim' : act ? act.k : code.on ? 'code' : base(), want = () => ({point: 'happy', bye: 'happy', aim: 'happy', code: 'think', held: 'excited', back: 'happy', skate: 'cool', float: 'happy'})[now()] || now();
+const base = () => ({mail: 'point', foot: 'sleep', open: spot?.face})[spot?.kind] || 'happy', now = () => air ? air.k : aim ? 'aim' : act ? act.k : code.on ? 'code' : base(), want = () => ({point: 'happy', bye: 'happy', aim: 'happy', code: 'think', held: 'excited', back: 'happy', skate: W ? 'excited' : 'cool', float: 'happy'})[now()] || now();
 const LOOKS = {point: [-.30, -.34, .15, .05], think: [.12, 0, -.02, -.10], cool: [-.18, .10, -.04, .05], love: [0, 0, .02, .09], sleep: [0, 0, .06, 0], code: [.62, -.06, .16, -.03], aim: [0, 0, .06, 0], skate: [.10, .12, .02, 0], held: [0, 0, -.05, 0], float: [0, .10, -.10, .03]};     // body turn, head turn, nod, tilt
 const ARMS = {wave: [.92, .62, .50, .22, .02, .02, .10], up: [.88, .52, .42, .16, 0, 0, .06], think: [-.30, .44, .80, .74, -.05, -.05, .16], point: [.86, -.42, .42, .44, .04, -.02, .06], tuck: [-.30, -.90, .34, 0, -.13, .02, .02], bed: [1, -.42, .34, .52, .0, .03, .10], type: [-.42, -.50, 1, .30, .02, .02, .04], aim: [.86, -.42, .42, .50, .04, -.02, .06], hold: [.92, .72, .42, .30, .02, .02, .10], glide: [1, .16, .12, .26, .02, .02, .04]};   // direction, reach, shoulder offset
 function bone(a) {                                   // where one arm points
@@ -183,29 +187,31 @@ function bone(a) {                                   // where one arm points
 }
 function draw() {
   const inBed = spot?.kind === 'foot', cam = inBed ? BEDSIDE : STAND, sway = calm || inBed ? 0 : 1 - sit * .8, big = air ? 1 / TALL : 1, pivot = fly > .01 ? 3.5 : air?.k === 'held' ? 2.3 : .1, yaw = facing + sway * sin(clock * .6) * .16 * max(0, 1 - abs(facing) * 2) + spin, nod = look.nod + (calm ? 0 : sin(clock * 1.15) * .012), tilt = look.tilt + sway * (sin(clock * .9) * .02 - sx * .12 + (wave > 0 ? -.05 : 0) + feet.amp * (feet.r[1] - feet.l[1]) * .7);
-  let root = mul(mul(move(0, pivot, 0), turn(0, 0, 1, roll)), mul(move(-.10 * sit, max(0, hop) - pivot + sit * .14 + ride * .21, 0), turn(0, 1, 0, yaw))), neck = root; const flat = (k) => mul(mul(mul(move(HIP[0], HIP[1], 0), turn(0, 0, 1, lean().body)), move(0, -.25, 0)), [k, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+  let root = mul(mul(move(0, pivot, 0), turn(0, 0, 1, roll)), mul(move(-.10 * sit, max(0, hop) - pivot + sit * .14 * (W ? 1 - ride : 1) + ride * .21, 0), turn(0, 1, 0, yaw))), neck = root; const flat = (k) => mul(mul(mul(move(HIP[0], HIP[1], 0), turn(0, 0, 1, lean().body)), move(0, -.25, 0)), [k, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   if (inBed) { const a = lean(); root = flat(FLAT); neck = mul(flat(1), mul(move(0, .88, 0), mul(turn(0, 0, 1, a.head - a.body), move(-.05, -.92, 0)))); }
   const head = mul(neck, mul(move(0, .88, 0), mul(mul(turn(0, 1, 0, look.side - (trip ? facing * .22 : 0)), mul(turn(1, 0, 0, nod + feet.amp * .05), turn(0, 0, 1, tilt))), move(0, -.88, 0))));
   G.viewport(0, 0, cv.width, cv.height); G.clear(G.COLOR_BUFFER_BIT | G.DEPTH_BUFFER_BIT); G.bindTexture(G.TEXTURE_2D, tex[face]);
-  G.uniform3fv(U.cam, cam.eye); G.uniform4f(U.lens, cam.s, cam.c, cam.f * big * cv.height / cv.width, cam.f * big); G.uniform1f(U.rise, air ? (LOWER - UPPER) * big : 0); G.uniform1f(U.sit, sit); { const m = root, p = [0, .55, .70]; G.uniform4f(U.glow, ...[0, 1, 2].map(k => m[k] * p[0] + m[4 + k] * p[1] + m[8 + k] * p[2] + m[12 + k]), max(0, sit * 2 - 1) * (.85 + .15 * sin(clock * 9) * typing)); } G.uniform1f(U.lid, lid); G.uniform1f(U.squash, inBed ? 0 : max(-.10, min(.14, sq * .10 + (calm ? 0 : sin(clock * 2.3) * .005)))); G.uniform1f(U.wob, 0); G.uniform2f(U.sway, sx + (calm ? 0 : sin(clock * 1.6) * .03), hopV * -.03);
+  G.uniform3fv(U.cam, cam.eye); G.uniform4f(U.lens, cam.s, cam.c, cam.f * big * cv.height / cv.width, cam.f * big); G.uniform1f(U.rise, air ? (LOWER - UPPER) * big : 0); G.uniform1f(U.sit, sit); { const m = root, p = [0, .55, .70]; G.uniform4f(U.glow, ...[0, 1, 2].map(k => m[k] * p[0] + m[4 + k] * p[1] + m[8 + k] * p[2] + m[12 + k]), (W && ride > .01 ? 0 : max(0, sit * 2 - 1)) * (.85 + .15 * sin(clock * 9) * typing)); } G.uniform1f(U.lid, lid); G.uniform1f(U.squash, inBed ? 0 : max(-.10, min(.14, sq * .10 + (calm ? 0 : sin(clock * 2.3) * .005)))); G.uniform1f(U.wob, 0); G.uniform2f(U.sway, sx + (calm ? 0 : sin(clock * 1.6) * .03), hopV * -.03);
   const along = (f) => [cos(yaw) * feet.dir * f[0] * feet.amp, f[1] * feet.amp, sin(yaw) * feet.dir * f[0] * feet.amp];
   const dangle = (s) => [0, -.05 * bend, (.05 + sin(clock * 6 + s) * .11) * bend]; G.uniform3fv(U.stepR, bend > .01 ? dangle(1.6) : ride > .01 ? [.10 * ride, 0, 0] : along(feet.r)); G.uniform3fv(U.stepL, bend > .01 ? dangle(-1.6) : ride > .01 ? [-.10 * ride, 0, 0] : along(feet.l)); G.uniform4f(U.heel, cos(yaw) * feet.dir, sin(yaw) * feet.dir, feet.r[2] * feet.amp, feet.l[2] * feet.amp); G.uniform1f(U.bob, feet.amp * (.035 + max(feet.r[1], feet.l[1]) * .40)); G.uniform1f(U.whole, face === 'cool' ? 1 : 0); G.uniform1f(U.drop, drop);
   // in bed the body is drawn flatter; the waving arm keeps its shape and grows out from behind the head, so it never passes through the sheet
-  for (const {vao, n, kind} of parts) { G.uniform1f(U.legs, kind === 0 ? (inBed ? 2 : 1) : 0); G.uniformMatrix4fv(U.model, false, kind === 1 ? head : root);
+  for (const {vao, n, kind} of parts) { G.uniform1f(U.legs, kind === 0 ? (inBed ? 2 : 1) : 0); if (kit) G.uniform1f(U.snow, W && kind === 1 ? W.snow : 0); G.uniformMatrix4fv(U.model, false, kind === 1 ? head : root);
     if (abs(kind) === 2) { const a = arm[kind > 0 ? 0 : 1], [e, b] = bone(a); if (inBed && kind > 0) { const g = a.k === 'bed' ? max(0, a.w * 2 - 1) : 0; if (g < .02) continue; G.uniformMatrix4fv(U.model, false, mul(flat(1), [g, 0, 0, 0, 0, g, 0, 0, 0, 0, g, 0, AX * (1 - g) - .15, AY * (1 - g), 0, 1])); } G.uniform1f(U.ext, e); G.uniformMatrix4fv(U.bone, false, b); G.uniform3f(U.armA, AX * a.s, AY, 0); G.uniform3f(U.armD, DX * a.s, DY, 0); } else G.uniform3f(U.armD, 0, 0, 0);
     G.bindVertexArray(vao); G.drawElements(G.TRIANGLES, n, G.UNSIGNED_SHORT, 0); }
   if (inBed) { G.uniform1f(U.legs, 0); G.uniform3f(U.armD, 0, 0, 0); G.uniformMatrix4fv(U.model, false, move(0, 0, 0)); G.disable(G.CULL_FACE); G.bindBuffer(G.ARRAY_BUFFER, sheet.buf); G.bufferSubData(G.ARRAY_BUFFER, 0, new Float32Array(drape())); for (const {vao, n} of [bed, sheet]) { G.bindVertexArray(vao); G.drawElements(G.TRIANGLES, n, G.UNSIGNED_SHORT, 0); } G.enable(G.CULL_FACE); }
   const toy = ({vao, n}, model) => { G.uniform1f(U.legs, 0); G.uniform3f(U.armD, 0, 0, 0); G.uniformMatrix4fv(U.model, false, model); G.disable(G.CULL_FACE); G.bindVertexArray(vao); G.drawElements(G.TRIANGLES, n, G.UNSIGNED_SHORT, 0); G.enable(G.CULL_FACE); }, grow = (x, y, z, k) => [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, x * (1 - k), y * (1 - k), z * (1 - k), 1];
-  if (sit > .4) { const k = min(1, (sit - .4) / .5); toy(toys.laptop, mul(mul(root, move(0, .47, .70)), grow(0, 0, 0, k))); }
-  if (ride > .01) toy(toys.board, mul(mul(root, move(0, -.21, 0)), grow(0, .2, 0, min(1, ride * 1.2))));
+  if (W && !inBed) W.wear(toy, root, ride > .01 ? 0 : sit);
+  if (sit > .4 && !(W && ride > .01)) { const k = min(1, (sit - .4) / .5); toy(toys.laptop, mul(mul(root, move(0, .47, .70)), grow(0, 0, 0, k))); }
+  if (ride > .01) { const m = mul(mul(root, move(0, -.21, 0)), grow(0, .2, 0, min(1, ride * 1.2))); W ? W.sled(toy, m) : toy(toys.board, m); }
   if (fly > .01) toy(toys.balloons, mul(mul(root, move(0, air?.gone || 0, 0)), grow(...HAND, fly)));
 }
 function step(real) {                                // real: seconds on screen since the last step
   const dt = min(.05, real), go = (a, b, k) => calm ? b : a + (b - a) * (1 - exp(-dt * k)); clock += dt; wave = max(0, wave - real); if (act && (act.left -= real) <= 0) { act = null; watch(); }
-  const k = now(), joy = k === 'excited' ? act.left : 0, L = LOOKS[k] || [0, 0, 0, 0]; look.turn = L[0]; look.side = go(look.side, L[1], 6); look.nod = go(look.nod, L[2], 6); look.tilt = go(look.tilt, L[3], 6); up = go(up, act ? 1 : 0, act ? 7 : 4.5);
-  const seated = code.on && !air; sit = go(sit, seated ? 1 : 0, seated ? 7 : 11); if (sit < .004) sit = 0; bend = go(bend, k === 'held' ? 1 : k === 'float' && !air?.down ? .8 : 0, 8); if (bend < .004) bend = 0; type(real); if (air) soar(min(.12, real)); else { roll = go(roll, aim ? -aim.s * .09 : 0, 10); ride = fly = spin = 0; }
+  const k = now(), joy = k === 'excited' ? act.left : 0, L = LOOKS[k] || [0, 0, 0, 0]; look.turn = L[0]; look.side = go(look.side, L[1], 6) + (W?.shiver ? sin(clock * 34) * .10 * W.shiver : 0); look.nod = go(look.nod, L[2], 6); look.tilt = go(look.tilt, L[3], 6); up = go(up, act ? 1 : 0, act ? 7 : 4.5);
+  const sledding = W && k === 'skate' && !air.down; if (W) { W.step(real, {home: spot?.kind === 'home', sled: sledding, held: k === 'held' || k === 'float', vx: air?.vx || 0, vy: air?.vy || 0, walk: feet.amp}); if (sledding) look.turn = max(-1.05, min(1.05, air.vx * .012)); }
+  const seated = code.on && !air || sledding; sit = go(sit, seated ? 1 : 0, seated ? 7 : 11); if (sit < .004) sit = 0; bend = go(bend, k === 'held' ? 1 : k === 'float' && !air?.down ? .8 : 0, 8); if (bend < .004) bend = 0; type(real); if (air) soar(min(.12, real)); else { roll = go(roll, aim ? -aim.s * .09 : 0, 10); ride = fly = spin = 0; }
   if (aim) { const [x, y] = toward(aim.el), s = x < 0 ? -1 : 1; aim.s = s; ARMS.aim[0] = .80 + .15 * abs(x); ARMS.aim[1] = -.18 - .42 * max(0, -y) + .75 * max(0, y); look.turn = s * .30 + (sit > .5 ? .18 : 0); LOOKS.aim[1] = s * .30; LOOKS.aim[2] = .05 - y * .12; if ((aim.left -= real) <= 0) { aim = null; watch(); } }
-  for (const a of arm) { const to = k === 'excited' || k === 'held' ? 'up' : k === 'float' && !air?.down ? (a.s > 0 ? 'hold' : null) : k === 'skate' ? 'glide' : k === 'aim' && a.s === aim?.s ? 'aim' : k === 'code' || k === 'aim' && code.on ? (wave > 0 && a.s > 0 ? 'wave' : 'type') : k === 'point' && a.s < 0 ? 'point' : k === 'think' && a.s > 0 ? 'think' : k === 'bye' && (up > .5 || calm) && a.s > 0 ? 'bed' : wave > 0 && a.s > 0 ? 'wave' : spot?.kind === 'foot' ? 'tuck' : null; if (to && to !== a.k && a.w > .05 && !calm) a.w = go(a.w, 0, 22); else { if (to) a.k = to; a.w = go(a.w, to ? 1 : 0, 10); } }
+  for (const a of arm) { const to = k === 'excited' || k === 'held' ? 'up' : k === 'float' && !air?.down ? (a.s > 0 ? 'hold' : null) : k === 'skate' ? (W ? 'up' : 'glide') : k === 'aim' && a.s === aim?.s ? 'aim' : k === 'code' || k === 'aim' && code.on ? (wave > 0 && a.s > 0 ? 'wave' : 'type') : k === 'point' && a.s < 0 ? 'point' : k === 'think' && a.s > 0 ? 'think' : k === 'bye' && (up > .5 || calm) && a.s > 0 ? 'bed' : wave > 0 && a.s > 0 ? 'wave' : spot?.kind === 'foot' ? 'tuck' : null; if (to && to !== a.k && a.w > .05 && !calm) a.w = go(a.w, 0, 22); else { if (to) a.k = to; a.w = go(a.w, to ? 1 : 0, 10); } }
   if (want() !== face) { lid -= dt * 11; if (lid <= .06 || calm) { lid = calm ? 1 : .06; face = want(); if (face === 'cool' && !calm) drop = .42; } } else { lid = min(1, lid + dt * 8); if (face === 'think' && !calm && (blink -= dt) < .2) { lid = max(.08, abs(blink / .1 - 1)); if (blink <= 0) { blink = 2.6 + Math.random() * 2; lid = 1; } } }
   drop = go(drop, 0, 9); if (calm) { facing = look.turn; return; }
   if (hop > 0 || hopV > 0) { hopV -= 9 * dt; hop += hopV * dt; if (hop <= 0) { hop = 0; sqV += min(2.2, -hopV * 1.3); hopV = joy > .5 ? 1.35 : 0; } }     // keeps bouncing while excited
@@ -217,13 +223,13 @@ function step(real) {                                // real: seconds on screen 
 let raf = 0, last = 0, seen = false, dpr = min(devicePixelRatio || 1, 2.5), slow = 0;
 function size() { const e = air && !cv.hidden ? cv : box, w = Math.round(e.clientWidth * dpr), h = Math.round(e.clientHeight * dpr); if (w && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; } if (G && w) draw(); }
 function tick(now) { raf = 0; if (!G) return; const gap = now - last, busy = !!act || !!air || !!aim || code.on || sit > 0 || wave > 0 || hop > 0 || !!trip || abs(facing - look.turn) > .01 || lid < 1 || up > .005 || face !== want() || arm.some(a => a.w > .01 && a.w < .99);
-  if (gap >= (busy ? 12 : 30)) { last = now; step(gap / 1000); draw(); mood(); if (gap > 45 && gap < 400 && dpr > 1.25 && ++slow > 40) { slow = 0; dpr = max(1.25, dpr - .5); size(); } }
+  if (gap >= (busy ? 12 : 30)) { last = now; step(gap / 1000); draw(); W?.draw(now); mood(); if (gap > 45 && gap < 400 && dpr > 1.25 && ++slow > 40) { slow = 0; dpr = max(1.25, dpr - .5); size(); } }
   if (calm && !busy) return; raf ||= requestAnimationFrame(tick); }                   // reduced motion: a still picture until something happens
 function play() { const run = seen && G && !document.hidden; if (!run) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
 // marks beside the head, and the still picture when there is no 3D
 let stillT = 0;
 const STILL = {aim: 'point', code: 'happy', held: 'excited', back: 'happy', skate: 'cool', float: 'happy'};
-function mood() { const k = now(); if (box.dataset.mood !== k) box.dataset.mood = k; if (cv.hidden) { const src = here + (STILL[k] || k) + '.webp'; if (img.src !== src) img.src = src; } }
+function mood() { const k = now(); if (box.dataset.mood !== k) box.dataset.mood = k; if (cv.hidden) { const n = STILL[k] || k, src = here + (W && !/sleep|bye/.test(n) ? 'winter/' + (n === 'happy' && spot?.kind === 'home' && !W.off ? 'snow' : n) : n) + '.webp'; if (img.src !== src) img.src = src; } }
 function begin() { try { if (!setup()) { G = null; return; } size(); cv.hidden = false; img.hidden = true; play(); } catch (e) { console.warn(e); fail(); } }
 function fail() { G = null; codeDone(); if (air && air.k !== 'held') land(); if (trip) { const {to, then} = trip; stop(); place(to); then?.(); } play(); cv.hidden = true; img.hidden = false; mood(); }
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); fail(); }); cv.addEventListener('webglcontextrestored', begin);
@@ -240,10 +246,11 @@ const atMail = {kind: 'mail', el: mail, host: mail.closest('.glass-card')}, atFo
 let talk = 0; const bubble = (on) => { for (const h of [...homes, atFoot]) h.el.querySelector('.dost-hello').classList.toggle('on', on && h === spot); };
 function start(k, secs) { act = {k, left: secs}; wave = 0; mood(); if (!G) { clearTimeout(stillT); stillT = setTimeout(() => { act = null; mood(); watch(); }, secs * 1000); } play(); }
 let greeted = false;
-function hello() {                                   // phone: walk aside, face front, wave and speak, then on to the laptop or back to Koko's place
+function hello(tap) {                                   // phone: walk aside, face front, wave and speak, then on to the laptop or back to Koko's place
   if (trip || air || spot.kind !== 'home') return; clearTimeout(talk); greeted = true; code.wait = true; pane.classList.add('dim');
-  walkTo(wide.matches ? 0 : min(pos, -56), () => { wave = 2.4; if (!calm) hopV = 1.1; bubble(true); play(); talk = setTimeout(() => { bubble(false); talk = setTimeout(settle, 250); }, 4300); });
+  walkTo(wide.matches ? 0 : min(pos, -56), () => { wave = 2.4; if (!calm) hopV = 1.1; bubble(true); if (tap) shake(); play(); talk = setTimeout(() => { bubble(false); talk = setTimeout(settle, 250); }, 4300); });
 }
+function shake() { const still = !G || calm, show = () => { mood(); if (G && calm) { step(0); draw(); } }; if (W?.shake(box, still) && still) { show(); setTimeout(() => { kit.off = false; show(); }, 25e3); } }      // winter: the snow falls off the hood, and lies there again after a while
 function settle() {                                  // after the hello, or back from the air: go on typing, or stand at the place
   code.wait = false; pane.classList.remove('dim'); if (air || spot.kind !== 'home') return;
   if (!code.on && !code.played && G && !calm && !phone()) return write(); code.played = true; openPane(true); walkTo(rest, openPane); 
@@ -296,7 +303,7 @@ for (const el of hero.querySelectorAll('a[href="#projects"].inline-flex, a[href=
 function bye() { if (act) return; clearTimeout(talk); start('bye', 3.4); talk = setTimeout(() => { bubble(true); talk = setTimeout(bubble, 2700, false); }, calm || !G ? 0 : 450); }
 function excite() { start('excited', 2.4); if (!calm && hop === 0) hopV = 1.6; }
 function love() { start('love', 3); if (!calm && hop === 0 && spot.kind !== 'foot') hopV = 1.3; }
-box.addEventListener('click', e => { e.stopPropagation(); if (carried) return; if (spot.kind === 'home') hello(); if (spot.kind === 'foot') bye(); });
+box.addEventListener('click', e => { e.stopPropagation(); if (carried) return; if (spot.kind === 'home') hello(true); if (spot.kind === 'foot') bye(); });
 
 // ---------- where Koko is: the place in view
 let spot = null, placed = null, moving = 0;      // spot: where Koko is going, placed: where Koko is
@@ -337,12 +344,12 @@ function soar(dt) {                                  // one step of the way thro
   else if (a.k === 'skate') {                        // the board pops up under the feet, rolls off along a line of light, and jumps home
     const pop = .30, u = (a.t - pop) / a.time, [x, y] = a.from, w = soft(u), v = max(0, min(1, (u - .30) / .70)), high = min(l.top - 6, 34 + y * .10);
     ride = u < 1 ? go(ride, 1, 16) : go(ride, 0, 13); a.x = (1 - w) ** 2 * x + 2 * w * (1 - w) * a.via; a.y = y * (1 - soft(v)) - max(0, high) * 4 * v * (1 - v) * soft(v / .3) + (u < 0 ? -16 * sin(max(0, a.t / pop) * PI) : 7 * sin(min(1, u / .30) * PI)); spin = y > 150 ? 2 * PI * soft((v - .12) / .72) : 0;
-    if (u > .2 && !a.push) { a.push = 1; sqV = 2.2; } if (u >= 1) { spin = 0; if (!a.down) { a.down = 1; sqV = 2.2; } if (a.t > pop + a.time + .34) return land(0); } }
+    if (u > .2 && !a.push) { a.push = 1; sqV = 2.2; } if (u >= 1) { spin = 0; if (!a.down) { a.down = 1; sqV = 2.2; W?.bump(l.left + l.w / 2, l.top + l.h - 4); } if (a.t > pop + a.time + .34) return land(0); } }
   else { const u = max(0, min(1, (a.t - .2) / a.time)), [x, y] = a.from, o = min(1, a.t / .42); ride = go(ride, 0, 14);      // the balloons fill, Koko swings down, touches the place and lets go of them
     if (u < 1) { fly = max(fly, 1 + 2.4 * (o - 1) ** 3 + 1.4 * (o - 1) ** 2); a.x = x * (1 - soft(u)) + sin(a.t * 2.1) * 10 * (1 - u) * min(1, a.t * 2); a.y = y * (1 - u) + 5 * sin(min(1, a.t / .4) * PI); roll = sin(a.t * 2.1 + .5) * .13 * (1 - u * .8) * min(1, a.t * 2); }
     else { if (!a.down) { a.down = a.t; sqV = 1.7; } const q = (a.t - a.down) / .75; a.x = a.y = 0; a.gone = q * q * 1.5; fly = max(0, 1 - soft((q - .25) / .75)); roll = go(roll, 0, 12); if (q >= 1) return land(0); } }
   a.vx = go(a.vx, (a.x - ox) / max(dt, .004), 14); a.vy = go(a.vy, (a.y - oy) / max(dt, .004), 14); if (a.k !== 'float') roll = go(roll, a.k === 'held' ? max(-.5, min(.5, a.vx * .0011)) : a.k === 'skate' && a.t > .3 && !a.down ? a.vx / (abs(a.vx) + 120) * Math.atan2(-a.vy, 300 + abs(a.vx)) * .75 : 0, 10); at(l);
-  if (a.points) { if (a.k === 'skate' && a.t > .3 && !a.down) a.points.push([l.left + a.x + l.w / 2, l.top + a.y + l.h - 2]); if (a.points.length > 34 || a.down) a.points.splice(0, a.down ? 3 : 1); const p = a.points, g = trail.querySelector('linearGradient'); trail.lastChild.setAttribute('points', p.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ')); if (p.length > 1) { const [x1, y1] = p[0], [x2, y2] = p.at(-1); for (const [k, v] of Object.entries({x1, y1, x2, y2})) g.setAttribute(k, v); } }
+  if (a.points) { if (a.k === 'skate' && a.t > .3 && !a.down) { a.points.push([l.left + a.x + l.w / 2, l.top + a.y + l.h - 2]); if (a.t < .3 + a.time * .42) W?.spray(dt, ...a.points.at(-1), Math.sign(a.vx)); } if (a.points.length > 34 || a.down) a.points.splice(0, a.down ? 3 : 1); const p = a.points, g = trail.querySelector('linearGradient'); trail.lastChild.setAttribute('points', p.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ')); if (p.length > 1) { const [x1, y1] = p[0], [x2, y2] = p.at(-1); for (const [k, v] of Object.entries({x1, y1, x2, y2})) g.setAttribute(k, v); } }
 }
 for (const h of homes) { const grip = document.createElement('span'); grip.className = 'dost-grip'; h.el.append(grip); grip.addEventListener('click', e => { e.stopPropagation(); if (!carried) box.click(); }); for (const el of h === homes[0] ? [grip, box] : [grip]) { el.addEventListener('pointerdown', press); el.addEventListener('pointermove', drag); el.addEventListener('pointerup', release); el.addEventListener('pointercancel', release); el.addEventListener('mousedown', e => { if (spot.kind === 'home') e.preventDefault(); }); } }
 const again = new ResizeObserver(() => { if (!moving && spot && /card|skill|mail/.test(spot.kind)) put(spot); }); for (const h of [stack, skillStack, atMail.host]) again.observe(h);
@@ -355,6 +362,11 @@ let ready = false; put(homeSpot());
 
 // ---------- start: first the page and its opening animation, then the model
 const intro = document.querySelector('.portfolio-intro')?.getAnimations?.()[0]?.finished.catch(() => {});
+const plain = ARMS.think, tint = [...trail.querySelectorAll('stop')].map(s => s.getAttribute('stop-color'));
+function dress(on) {                                 // muffler and sled on, or off again; the button in the top bar calls it too
+  W = on ? kit : null; ARMS.think = on ? [-.36, .50, 1.05, .74, .05, -.03, .30] : plain; trail.querySelectorAll('stop').forEach((s, i) => s.setAttribute('stop-color', on ? ['#93c5fd', '#f8fafc'][i] : tint[i])); if (!ready) return;
+  if (G && !calm && !air && !trip && hop === 0 && spot.kind !== 'foot') hopV = 1.1; mood(); if (G && calm) { step(0); step(0); draw(); } play(); }
+const season = winter && new Promise(ok => { const t = document.createElement('script'); t.src = here + 'winter.js'; t.onload = () => { try { kit = window.dostWinter({hero, sky, calm, phone, pane: code.sets.length ? pane : null, mul, move, turn, block, join, dress}); dress(kit.on); } catch (e) { console.warn(e); } ok(); }; t.onerror = ok; document.head.append(t); });      // without it Koko is dressed as in the rest of the year
 const file = new Promise((ok, no) => { const get = () => { const t = document.createElement('script'); t.src = here + 'mesh.js'; t.onload = () => ok(window.dostMesh); t.onerror = () => no(new Error('mesh')); document.head.append(t); }; document.readyState === 'complete' ? get() : addEventListener('load', get); });
-Promise.all([file.then(m => { mesh = m; }).catch(e => console.warn(e)), intro]).then(() => { if (mesh) begin(); mood(); ready = true; if (spot.kind === 'home') setTimeout(hello, 150); });
+Promise.all([file.then(m => { mesh = m; }).catch(e => console.warn(e)), intro, season]).then(() => { if (mesh) begin(); mood(); ready = true; if (spot.kind === 'home') setTimeout(hello, 150); });
 }
