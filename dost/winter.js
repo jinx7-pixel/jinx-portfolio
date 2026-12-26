@@ -23,9 +23,10 @@ let w = 0, h = 0, flakes = [], words = [], raf = 0, last = 0, seen = false, slow
 const dot = document.createElement('canvas'); { dot.width = dot.height = 32; const d = dot.getContext('2d'), r = d.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(.42, 'rgba(240,246,255,.95)'); r.addColorStop(1, 'rgba(199,218,255,0)'); d.fillStyle = r; d.fillRect(0, 0, 32, 32); }
 const flake = (y) => { const z = random(), near = z > .84, mid = z > .42; return {x: random() * w, y, r: near ? 4.2 + random() * 1.8 : mid ? 2.7 + random() * 1.2 : 1.7 + random() * .8, v: near ? 34 + random() * 10 : mid ? 22 + random() * 7 : 13 + random() * 5, a: near ? .85 : mid ? .7 : .45, s: random() * 7, dim: 1}; };
 const many = () => round(min(small ? 32 : 90, w * h / 10500) * share);
-function measure() { const o = hero.getBoundingClientRect(); w = hero.clientWidth; h = hero.clientHeight; cv.width = round(w * k); cv.height = round(h * k);
-  const at = (r, dim, pad) => [r.left - o.left - pad, r.top - o.top - pad, r.right - o.left + pad, r.bottom - o.top + pad, dim];
-  words = [...[...hero.querySelectorAll('[class*=backdrop-blur]')].map(e => at(e.getBoundingClientRect(), 0, 7)), ...[...document.querySelectorAll('header a, #home :is(h1, p, #typed, a, .text-sm)')].filter(e => e.offsetWidth).map(e => { const t = document.createRange(); t.selectNodeContents(e.id ? e.parentElement : e); return at(t.getBoundingClientRect(), .22, 5); })];
+function read() {                                    // where the words are, and the boxes flakes don't show behind at all; read again once the page has slid into place
+  const o = hero.getBoundingClientRect(), at = (r, dim, pad) => [r.left - o.left - pad, r.top - o.top - pad * 2, r.right - o.left + pad, r.bottom - o.top + pad, dim];
+  words = [...[...hero.querySelectorAll('[class*=backdrop-blur]')].map(e => at(e.getBoundingClientRect(), 0, 9)), ...[...document.querySelectorAll('header a, #home :is(h1, p, #typed, a, .text-sm)')].filter(e => e.offsetWidth).map(e => { const t = document.createRange(); t.selectNodeContents(e.id ? e.parentElement : e); return at(t.getBoundingClientRect(), .22, 7); })]; }
+function measure() { w = hero.clientWidth; h = hero.clientHeight; cv.width = round(w * k); cv.height = round(h * k); read();
   const n = many(); while (flakes.length < n) flakes.push(flake(random() * h)); flakes.length = n; for (const f of flakes) { f.x %= w; if (f.y > h) f.y = random() * h; } }
 // Koko's own loop calls W.draw after drawing Koko, so both land in the same frame and the page is put together once; fall() does it only when Koko rests
 const fall = (now) => { raf = requestAnimationFrame(fall); if (now - last > beat + 10) W.draw(now); };
@@ -33,9 +34,9 @@ W.draw = (now) => { const gap = now - last; if (!raf || gap < beat) return; last
   if (gap > beat + 25 && gap < 400 && share > .4 && ++slow > 40) { slow = 0; share -= .3; beat += 15; flakes.length = min(flakes.length, many()); }      // a slow phone gets less snow, drawn less often
   const push = sin(wind * .23) * 9 + sin(wind * .61) * 5; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h);
   for (const f of flakes) { f.y += f.v * dt; f.x += (push * f.v / 24 + sin(wind * .9 + f.s) * 7) * dt; if (f.y > h + 6) Object.assign(f, flake(-6)); if (f.x < -6) f.x += w + 12; else if (f.x > w + 6) f.x -= w + 12;
-    const over = words.find(r => f.x > r[0] && f.x < r[2] && f.y > r[1] && f.y < r[3]); f.dim += ((over ? over[4] : 1) - f.dim) * min(1, dt * 5); g.globalAlpha = f.a * f.dim * min(1, (f.y + 6) / 60); g.drawImage(dot, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2); } };
+    const over = words.find(r => f.x > r[0] && f.x < r[2] && f.y > r[1] && f.y < r[3]); f.dim += ((over ? over[4] : 1) - f.dim) * min(1, dt * 9); g.globalAlpha = f.a * f.dim * min(1, (f.y + 6) / 60); g.drawImage(dot, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2); } };
 function run() { const on = W.on && seen && !document.hidden; if (!on) { cancelAnimationFrame(raf); raf = 0; } else if (!raf && !calm) { last = performance.now(); raf = requestAnimationFrame(fall); } }
-if (!calm) { cv.className = 'dost-fall'; cv.setAttribute('aria-hidden', 'true'); back.append(cv); new ResizeObserver(measure).observe(hero); document.fonts?.ready.then(measure); }
+if (!calm) { cv.className = 'dost-fall'; cv.setAttribute('aria-hidden', 'true'); back.append(cv); new ResizeObserver(measure).observe(hero); document.fonts?.ready.then(measure); for (const t of [2500, 5000]) setTimeout(read, t); }
 new IntersectionObserver(es => { seen = es.at(-1).isIntersecting; run(); }).observe(hero); document.addEventListener('visibilitychange', run);
 
 // ---------- settled snow: a soft white edge on the top of a box, one small canvas each. It lies over the edge only, so no size changes.
