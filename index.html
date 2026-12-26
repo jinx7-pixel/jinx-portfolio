@@ -56,6 +56,7 @@
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="dost/dost.css" />
 </head>
 
 <body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-indigo-500/40 selection:text-white">
@@ -216,6 +217,10 @@
                 <div class="grid xl:grid-cols-2 gap-12 items-center">
                     <!-- Left: text -->
                     <div class="text-center xl:text-left">
+                        <div class="dost-slot dost-slot-phone">
+                            <div id="dost" role="img" aria-label="Koko, a small 3D character in a cream hoodie"><img src="dost/happy.webp" alt="" /><canvas hidden></canvas><svg viewBox="0 0 84 100" fill="none" stroke="#fcd34d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="m-excited"><path d="M73 22l3-8M77 28l6-4M11 22l-3-8M7 28l-6-4" /></g><g class="m-think" stroke="#c7d2fe" stroke-width="3"><path d="M69 11c0-8 11-8 11 0 0 5-5.500 5-5.500 10M74.500 27v.1" /></g><g class="m-love" fill="#f0503a" stroke="none"><path d="M74 25c-5-4-9-7-8-11.500 1-4.500 7-4.500 8-.5 1-4 7-4 8 .5 1 4.500-3 7.500-8 11.500z" /></g><g class="m-sleep" stroke="#c7d2fe"><path d="M66 24h6l-6 7h6" /><path d="M74 9h8l-8 9h8" /></g></svg></div>
+                            <span class="dost-hello" aria-hidden="true">Hello! I'm Koko</span>
+                        </div>
                         <div data-animate class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 backdrop-blur-sm text-sm text-slate-300 mb-6">
                             <span class="relative flex h-2 w-2">
                                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -268,8 +273,9 @@
                     </div>
 
                     <!-- Right: code card / visual -->
-                    <div data-animate class="relative hidden md:block">
+                    <div data-animate class="relative hidden md:block dost-card">
                         <div class="relative animate-float">
+                            <div class="dost-slot dost-slot-wide"><span class="dost-hello" aria-hidden="true">Hello! I'm Koko</span></div>
                             <div class="absolute -inset-1 bg-gradient-to-r from-blue-500 to-purple-600 rounded-2xl blur-2xl opacity-50"></div>
                             <div class="relative rounded-2xl bg-slate-900/80 backdrop-blur-xl border border-white/10 p-6 shadow-2xl">
                                 <!-- Window dots -->
@@ -691,9 +697,9 @@
                             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l9 6 9-6M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                         </div>
                         <h3 class="text-2xl sm:text-3xl font-bold mb-3">Have a project in mind?</h3>
-                        <p class="text-slate-400 max-w-lg mb-7">Let's discuss your ideas and build something great together.</p>
+                        <p class="text-slate-400 max-w-lg mb-7 dost-mail-room">Let's discuss your ideas and build something great together.</p>
                         <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:justify-center">
-                            <a href="mailto:jinx4784@gmail.com?subject=Portfolio%20Inquiry" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-gradient-to-r from-blue-500 to-purple-600 text-white font-semibold shadow-glow hover:shadow-glow-lg hover:scale-[1.02] transition-all duration-300">
+                            <a href="mailto:jinx4784@gmail.com?subject=Portfolio%20Inquiry" class="dost-mail w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-lg bg-gradient-to-r from-blue-500 to-purple-600 text-white font-semibold shadow-glow hover:shadow-glow-lg hover:scale-[1.02] transition-all duration-300">
                                 Email me
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                             </a>
@@ -742,7 +748,7 @@
                 </div>
             </div>
 
-            <div class="mt-8 pt-6 border-t border-white/5 text-center text-sm text-slate-500">
+            <div class="mt-8 pt-6 border-t border-white/5 text-center text-sm text-slate-500 dost-foot"><span class="dost-hello" aria-hidden="true">Bye!</span>
                 © <span id="year"></span> Jinx. Built with <span class="text-pink-400">♥</span> using HTML, Tailwind &amp; vanilla JS.
             </div>
         </div>
@@ -754,5 +760,6 @@
     </button>
 
     <script src="js/main.js"></script>
+    <script src="dost/dost.js"></script>
 </body>
 </html>
