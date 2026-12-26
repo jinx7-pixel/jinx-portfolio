@@ -13,7 +13,7 @@
 @media (prefers-reduced-motion: reduce) { #dost .m-sleep path { animation: none !important; } }
 
 /* home, phone: a row of its own above "Available for new opportunities", so it covers nothing */
-.dost-slot { position: relative; width: max-content; margin: -12px auto 6px; min-height: 138px; }
+.dost-slot { position: relative; width: max-content; min-width: 116px; margin: -12px auto 6px; min-height: 138px; }
 .dost-hello { position: absolute; left: calc(100% - 14px); top: 22px; padding: 6px 12px; white-space: nowrap; text-align: left; border-radius: 14px 14px 14px 3px; background: #e0e7ff; color: #1e1b4b; font-weight: 700; font-size: 14px; line-height: 1.3; opacity: 0; transform: scale(.6); transform-origin: 0 100%; transition: .25s cubic-bezier(.3, 1.4, .6, 1); pointer-events: none; }
 .dost-hello.on { opacity: 1; transform: none; }
 
@@ -50,3 +50,29 @@
 .dost-foot > #dost svg { width: 104px; left: 34px; top: -2px; overflow: visible; }
 .dost-foot > .dost-hello { left: calc(50% + 46px); top: -122px; z-index: 2; }
 #dost img { object-fit: contain; object-position: 50% 100%; }
+
+/* the code Koko types on tablets and computers. Small tablets don't show the code box, so a small one opens beside Koko, in the room that was free there */
+.dost-row { position: relative; } .dost-row > .dost-slot { z-index: 1; }
+.dost-line { display: inline-block; vertical-align: top; }
+.dost-caret { display: none; position: absolute; width: 2px; margin-left: 1px; background: #a5b4fc; }
+.writing .dost-caret { display: block; animation: dost-caret 1s steps(2, jump-none) infinite; }
+@keyframes dost-caret { from { opacity: 1; } to { opacity: .15; } }
+.dost-card pre code { position: relative; display: block; }
+.dost-card pre, .dost-code { cursor: pointer; } .dost-card { -webkit-tap-highlight-color: transparent; }
+.dost-ship { display: inline-block; transition: opacity .3s; } .dost-ship.gone { opacity: 0; transition: none; }
+.dost-code { position: absolute; bottom: 6px; padding: 7px 9px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 12px; background: rgba(15, 23, 42, .8); box-shadow: 0 0 26px rgba(99, 102, 241, .28); color: #cbd5e1; line-height: 1.32; text-align: left; opacity: 0; visibility: hidden; transform: translateX(-10px); transition: opacity .3s, transform .3s, visibility 0s .3s; -webkit-tap-highlight-color: transparent; }
+.dost-code.on { opacity: 1; visibility: visible; transform: none; transition: opacity .3s, transform .3s; } .dost-code.dim { opacity: 0; }
+.dost-code code { position: relative; display: block; white-space: pre; font-family: inherit; }
+@media (min-width: 768px) { .dost-code { display: none; } }
+
+/* picked up at the top: Koko moves through a layer over the hero, and a ring keeps the place */
+.dost-grip { position: absolute; inset: 2% 12% 0; z-index: 2; border-radius: 46% 46% 30% 30%; touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.away .dost-grip { pointer-events: none; }
+.away::before { content: ''; position: absolute; left: 50%; bottom: 2px; width: 64px; height: 12px; margin-left: -32px; border-radius: 50%; background: rgba(129, 140, 248, .18); box-shadow: 0 0 0 1.5px rgba(165, 180, 252, .55), 0 0 14px 2px rgba(129, 140, 248, .4); }
+#dost-sky { position: absolute; inset: 0; z-index: 30; pointer-events: none; } #dost-sky > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#dost.air { position: absolute; left: 0; top: 0; overflow: visible; background: none; pointer-events: auto; touch-action: none; cursor: grabbing; -webkit-user-select: none; user-select: none; }
+#dost.air canvas { inset: auto; left: -60%; top: -82%; width: 220%; height: 216%; pointer-events: none; transition: none; }
+#dost[data-mood=aim][data-side="1"] img { transform: scaleX(-1); }
+.dost-rocket, .dost-puff { position: absolute; } .dost-rocket svg { position: absolute; left: -16px; top: -26px; width: 32px; height: 60px; overflow: visible; }
+.dost-rocket .flame { transform-origin: 0 12px; animation: dost-flame .12s ease-in-out infinite alternate; } @keyframes dost-flame { from { transform: scale(.85, .7); } to { transform: scale(1.1, 1.15); } }
+.dost-puff { width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: rgba(199, 210, 254, .5); }
